@@ -32,6 +32,7 @@ export const getContactByPhone = async (phone) => {
     return response.data;
 };
 
+
 export const updateContact = async (id, data) => {
 
     const payload = {};
@@ -43,7 +44,8 @@ export const updateContact = async (id, data) => {
         "email",
         "source",
         "custom_fields",
-        "assignee"
+        "assignee",
+        "tags"
     ];
 
     for (const field of allowedFields) {
