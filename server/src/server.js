@@ -8,6 +8,8 @@ import morgan from "morgan";
 import bookingRoutes from "./routes/bookingRoutes.js";
 import healthRoutes from "./routes/healthRoutes.js";
 import contactRoutes from "./routes/contactRoutes.js";
+import customerRoutes from "./routes/customerRoutes.js";
+import supportRoutes from "./routes/supportRoutes.js";
 
 const app = express();
 
@@ -16,6 +18,8 @@ app.use(cors());
 app.use(express.json({ limit: "1mb" }));
 app.use(morgan("dev"));
 app.use("/api/bookings", bookingRoutes);
+app.use("/api/customers", customerRoutes);
+app.use("/api/support", supportRoutes);
 
 app.get("/", (req, res) => {
     res.json({
