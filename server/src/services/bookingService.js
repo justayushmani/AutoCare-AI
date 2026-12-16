@@ -17,6 +17,31 @@ const TIME_SLOTS = [
     "04:00 PM"
 ];
 
+// Calculate follow-up date (one day before appointment)
+const getFollowUpDate = (date) => {
+    const [year, month, day] = date.split("-").map(Number);
+
+    const reminderDate = new Date(
+        Date.UTC(year, month - 1, day - 1)
+    );
+
+    let followUpDate = reminderDate.toISOString().split("T")[0];
+
+    // Do not schedule a reminder in the past
+    const today = new Date();
+    const todayDate = [
+        today.getFullYear(),
+        String(today.getMonth() + 1).padStart(2, "0"),
+        String(today.getDate()).padStart(2, "0")
+    ].join("-");
+
+    if (followUpDate < todayDate) {
+        followUpDate = todayDate;
+    }
+
+    return followUpDate;
+};
+
 export const getAvailableSlots = (date) => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
         throw new Error("Invalid date format. Use YYYY-MM-DD");
@@ -75,12 +100,16 @@ export const bookAppointment = async (data) => {
         throw new Error("Customer contact not found in Kipps");
     }
 
+    // Calculate follow-up date
+    const followUpDate = getFollowUpDate(date);
+
     const appointment = {
         id: crypto.randomUUID(),
         contact_id: contactId,
         phone_number,
         date,
         time,
+        follow_up_date: followUpDate,
         status: "BOOKED",
         created_at: new Date().toISOString()
     };
@@ -97,6 +126,7 @@ export const bookAppointment = async (data) => {
             ...existingFields,
             "Appointment Date": date,
             "Appointment Time": time,
+            "Follow-up Date": followUpDate,
             "Service Status": "Booked"
         }
     });
