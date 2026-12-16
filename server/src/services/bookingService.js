@@ -1,4 +1,6 @@
 
+import axios from "axios";
+
 import {
     getContactByPhone,
     updateContact
@@ -27,7 +29,6 @@ const getFollowUpDate = (date) => {
 
     let followUpDate = reminderDate.toISOString().split("T")[0];
 
-    // Do not schedule a reminder in the past
     const today = new Date();
     const todayDate = [
         today.getFullYear(),
@@ -114,13 +115,11 @@ export const bookAppointment = async (data) => {
         created_at: new Date().toISOString()
     };
 
-    // Save appointment locally
-    bookings.push(appointment);
-
     // Preserve existing vehicle custom fields
     const existingFields =
         contact.custom_fields || contact.data?.custom_fields || {};
 
+    // Update appointment details in Kipps CMS
     await updateContact(contactId, {
         custom_fields: {
             ...existingFields,
@@ -131,7 +130,59 @@ export const bookAppointment = async (data) => {
         }
     });
 
-    return appointment;
+    // Save appointment locally
+    bookings.push(appointment);
+
+    // Trigger Kipps follow-up workflow when enabled
+    let followUpTriggered = false;
+
+    if (process.env.KIPPS_FOLLOWUP_ENABLED === "true") {
+        try {
+            const firstName =
+                contact.first_name ?? contact.data?.first_name ?? "";
+
+            const lastName =
+                contact.last_name ?? contact.data?.last_name ?? "";
+
+            const email =
+                contact.email ?? contact.data?.email ?? "";
+
+            await axios.post(
+                process.env.KIPPS_FOLLOWUP_WEBHOOK_URL,
+                {
+                    phone: phone_number,
+                    first_name: firstName,
+                    last_name: lastName,
+                    email,
+                    appointment_date: date,
+                    appointment_time: time,
+                    follow_up_date: followUpDate
+                },
+                {
+                    headers: {
+                        Authorization:
+                            `Api-Key ${process.env.KIPPS_WORKFLOW_API_KEY}`,
+                        "Content-Type": "application/json"
+                    },
+                    timeout: 15000
+                }
+            );
+
+            followUpTriggered = true;
+            console.log("Kipps follow-up workflow triggered");
+
+        } catch (error) {
+            console.error(
+                "Kipps follow-up trigger failed:",
+                error.response?.data || error.message
+            );
+        }
+    }
+
+    return {
+        ...appointment,
+        follow_up_triggered: followUpTriggered
+    };
 };
 
 export const getAllBookings = () => {
