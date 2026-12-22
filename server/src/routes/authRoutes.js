@@ -38,7 +38,7 @@ router.post("/login", (req, res) => {
   }
 
   const token = createSessionToken(normalizedUser);
-  res.cookie(SESSION_COOKIE_NAME, token, getSessionCookieOptions());
+  res.cookie(SESSION_COOKIE_NAME, token, getSessionCookieOptions(req));
 
   return res.status(200).json({
     success: true,
@@ -75,13 +75,8 @@ router.get("/session", (req, res) => {
 
 // POST /api/auth/logout - Clear HTTP-only session cookie
 router.post("/logout", (req, res) => {
-  const isProd = process.env.NODE_ENV === "production";
-  res.clearCookie(SESSION_COOKIE_NAME, {
-    httpOnly: true,
-    sameSite: isProd ? "none" : "lax",
-    secure: isProd,
-    path: "/"
-  });
+  const { maxAge, ...clearOptions } = getSessionCookieOptions(req);
+  res.clearCookie(SESSION_COOKIE_NAME, clearOptions);
 
   return res.status(200).json({
     success: true,

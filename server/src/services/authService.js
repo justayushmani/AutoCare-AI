@@ -110,12 +110,15 @@ export const parseCookies = (cookieHeader = "") => {
   return cookies;
 };
 
-export const getSessionCookieOptions = () => {
-  const isProd = process.env.NODE_ENV === "production";
+export const getSessionCookieOptions = (req) => {
+  const isCrossSiteHttps =
+    process.env.NODE_ENV === "production" ||
+    Boolean(req?.secure) ||
+    req?.headers?.["x-forwarded-proto"] === "https";
   return {
     httpOnly: true,
-    sameSite: isProd ? "none" : "lax",
-    secure: isProd,
+    sameSite: isCrossSiteHttps ? "none" : "lax",
+    secure: isCrossSiteHttps,
     path: "/",
     maxAge: SESSION_TTL_MS
   };

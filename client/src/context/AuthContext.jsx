@@ -14,25 +14,9 @@ export function AuthProvider({ children }) {
   const refreshSession = useCallback(async () => {
     setCheckingSession(true);
     try {
-      // Probe without credentials first so backends using wildcard CORS (e.g. older deployments)
-      // return 404 cleanly without triggering a browser CORS error.
-      await authService.probeSessionSupport();
-    } catch (probeErr) {
-      const status = probeErr?.response?.status;
-      if (!probeErr?.response || status === 404) {
-        setAuthSupported(false);
-        setUser(null);
-        setAuthenticated(false);
-        setCheckingSession(false);
-        return false;
-      }
-      // 401 means /api/auth/session exists and supports cookie authentication
-    }
-
-    setAuthSupported(true);
-    try {
       const res = await authService.getSession();
       if (res?.authenticated) {
+        setAuthSupported(true);
         setUser(res.user);
         setAuthenticated(true);
         return true;
@@ -40,7 +24,9 @@ export function AuthProvider({ children }) {
       setUser(null);
       setAuthenticated(false);
       return false;
-    } catch {
+    } catch (err) {
+      const status = err?.response?.status;
+      setAuthSupported(Boolean(err?.response) && status !== 404);
       setUser(null);
       setAuthenticated(false);
       return false;

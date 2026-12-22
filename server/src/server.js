@@ -14,13 +14,19 @@ import authRoutes from "./routes/authRoutes.js";
 
 const app = express();
 
-const allowedOrigins = (
-    process.env.CLIENT_ORIGIN ||
-    "http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173"
-)
+const defaultAllowedOrigins = [
+    "https://auto-care-io.netlify.app",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:4173"
+];
+
+const envAllowedOrigins = (process.env.CLIENT_ORIGIN || "")
     .split(",")
     .map((origin) => origin.trim().replace(/\/+$/, ""))
     .filter(Boolean);
+
+const allowedOrigins = [...new Set([...defaultAllowedOrigins, ...envAllowedOrigins])];
 
 const corsOptions = {
     origin: (origin, callback) => {
@@ -31,7 +37,7 @@ const corsOptions = {
         if (allowedOrigins.includes(normalizedOrigin)) {
             return callback(null, true);
         }
-        return callback(new Error("Origin not allowed by CORS"));
+        return callback(null, false);
     },
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
@@ -39,6 +45,7 @@ const corsOptions = {
     optionsSuccessStatus: 204
 };
 
+app.set("trust proxy", 1);
 app.use(helmet());
 app.use(cors(corsOptions));
 app.options("/{*splat}", cors(corsOptions));
@@ -58,6 +65,14 @@ app.get("/", (req, res) => {
 
 app.use("/api/health", healthRoutes);
 app.use("/api/contacts", contactRoutes);
+
+app.use((err, req, res, next) => {
+    console.error("Unhandled server error:", err.message);
+    res.status(err.status || 500).json({
+        success: false,
+        message: err.message || "Internal server error"
+    });
+});
 
 const PORT = process.env.PORT || 5000;
 
