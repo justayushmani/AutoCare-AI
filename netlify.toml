@@ -1,0 +1,10 @@
+[build]
+  base = "client"
+  command = "npm run build"
+  publish = "dist"
+
+# Preserve React Router client-side routing without overriding existing static assets
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
