@@ -1,12 +1,13 @@
 # AutoCare AI
 
-**AI-powered voice customer support, vehicle lookup, and service appointment automation for automobile service centres — powered by Kipps.AI and Node.js.**
+**AI-powered voice customer support, automotive service dashboard, and appointment automation — powered by Kipps.AI, React, and Node.js.**
 
 [![Hackathon](https://img.shields.io/badge/Hackathon-Kipps%20Agentic%20AI%20Season%202-blueviolet)](#)
 [![Track](https://img.shields.io/badge/Track-Customer%20Support-ff69b4)](#)
+[![React](https://img.shields.io/badge/React-18%20%2B%20Vite-61DAFB?logo=react&logoColor=black)](https://react.dev/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-3.x-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![Node.js](https://img.shields.io/badge/Node.js-ESM-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![Express.js](https://img.shields.io/badge/Express.js-5.x-000000?logo=express&logoColor=white)](https://expressjs.com/)
-[![JavaScript](https://img.shields.io/badge/JavaScript-ES2022%2B-F7DF1E?logo=javascript&logoColor=black)](#)
 [![Kipps.AI](https://img.shields.io/badge/Platform-Kipps.AI%20Voice%20%26%20CMS-0A66C2)](https://kipps.ai/)
 
 **Hackathon:** Kipps Agentic AI Hackathon – Season 2 (Customer Support Track)  
@@ -76,7 +77,8 @@ AutoCare AI bridges conversational voice AI with structured CRM and booking auto
 - **Service Appointment Booking & CRM Sync:** Books confirmed slots, calculates a reminder `follow_up_date` (one day prior to the appointment), updates Kipps.AI Contact `custom_fields` (`Appointment Date`, `Appointment Time`, `Follow-up Date`, `Service Status: "Booked"`), and optionally triggers a Kipps follow-up workflow webhook.
 - **Automated Customer Tagging in Kipps.AI CMS:** Appends lifecycle tags (such as `"Service Booked"`) to existing Kipps contacts while preserving previously assigned tags.
 - **Human-Agent Escalation & Ticket Management:** Captures `phone_number`, `customer_name`, `reason`, `conversation_summary`, and `priority` (`low`, `medium`, `high`) to generate a tracked support ticket (`TICKET-<uuid>`) in temporary in-memory storage for human follow-up.
-- **Bearer Token API Protection:** Protects sensitive agent-facing customer and escalation routes (`/api/customers/*`, `/api/support/*`) via `Authorization: Bearer <AUTOCARE_API_TOKEN>` middleware.
+- **Bearer Token & HTTP-Only Cookie Protection:** Protects `/api/customers/*`, `/api/support/*`, and `GET /api/contacts` via `apiAuth` middleware supporting both `Authorization: Bearer <AUTOCARE_API_TOKEN>` (for Kipps.AI tool calls) and HMAC-signed `HttpOnly` session cookies (`POST /api/auth/login`) for the React admin dashboard without ever exposing tokens in browser storage.
+- **Full-Stack Management Dashboard (`client/`):** Dark automotive SaaS interface built with React, Vite, and Tailwind CSS featuring live KPIs, a customer-first booking flow, Kipps customer/contact management, support escalation triage, voice agent overview, and real-time Kipps connectivity monitoring.
 
 ---
 
@@ -112,6 +114,7 @@ Kipps.AI is the core conversational and CRM backbone of AutoCare AI, paired clea
 ```mermaid
 flowchart LR
     Customer["Customer (Voice Call - EN / HI)"] --> VoiceAgent["Kipps.AI Voice Agent"]
+    Admin["Service Advisor / Admin"] --> Dashboard["React + Vite Dashboard (client/)"]
 
     subgraph Tools["Kipps.AI Connected Agent Functions"]
         F1["get_customer_vehicle"]
@@ -128,19 +131,26 @@ flowchart LR
     VoiceAgent --> F5
 
     subgraph Backend["Node.js + Express.js Backend (server/)"]
-        Auth["apiAuth Middleware (Bearer Token)"]
-        CustRoute["/api/customers (Lookup, Save, Tag)"]
+        AuthRoutes["/api/auth (HTTP-only Cookie Session)"]
+        Auth["apiAuth Middleware (Bearer OR Cookie)"]
+        CustRoute["/api/customers (List, Lookup, Save, Tag)"]
         BookRoute["/api/bookings (Slots, Book, List)"]
         SupRoute["/api/support (Escalate, Tickets)"]
-        ContactRoute["/api/contacts (Direct Proxy)"]
+        ContactRoute["/api/contacts (List, Proxy)"]
+        HealthRoute["/api/health (Kipps & Workflow)"]
         MemStore[("In-Memory Arrays\n(bookings, supportRequests)")]
 
         F1 --> Auth
         F2 --> Auth
         F3 --> Auth
         F4 --> Auth
+        Dashboard -- "withCredentials" --> AuthRoutes
+        Dashboard -- "withCredentials" --> Auth
+        Dashboard --> BookRoute
+        Dashboard --> HealthRoute
         Auth --> CustRoute
         Auth --> SupRoute
+        Auth --> ContactRoute
         F5 --> BookRoute
 
         BookRoute --> MemStore
@@ -212,17 +222,17 @@ flowchart TD
 
 | Layer | Technology | Role in AutoCare AI |
 | :--- | :--- | :--- |
+| **Frontend Dashboard** | **React 18 + Vite + Tailwind CSS** | Dark SaaS operations dashboard (`client/`) with React Router DOM, Lucide icons, and Recharts |
 | **Voice & Conversational AI** | **Kipps.AI Voice Agent** | Customer-facing voice interface, speech interaction (EN/HI), intent handling, and function calling |
 | **CRM & Contact Management** | **Kipps.AI CMS & Contacts API** | Persistent customer profiles, tags, and vehicle/appointment custom fields |
 | **Workflow Automation** | **Kipps.AI Workflow Webhook** | Optional automated reminder/follow-up trigger after appointment booking |
 | **Runtime** | **Node.js (ES Modules)** | Server-side JavaScript runtime (`"type": "module"`) |
 | **Backend Framework** | **Express.js (`^5.3.0`)** | REST API routing, request parsing, and middleware pipeline |
-| **HTTP Client** | **Axios (`^1.22.0`)** | Outbound authenticated requests to Kipps.AI APIs and workflow webhooks |
-| **Security & Middleware** | **Helmet (`^9.0.0`), CORS (`^2.8.6`), Morgan (`^1.12.1`)** | HTTP security headers, cross-origin support, request logging, plus custom Bearer `apiAuth` |
+| **HTTP Client** | **Axios (`^1.22.0` server / `^1.7.9` client)** | Outbound Kipps.AI requests and centralized frontend API client (`withCredentials: true`) |
+| **Security & Middleware** | **Helmet, CORS (credentials), Morgan, `apiAuth`** | HTTP security headers, cookie-enabled CORS, request logging, Bearer token + HMAC `HttpOnly` cookie session auth |
 | **Configuration** | **dotenv (`^18.0.10`)** | Environment variable loading from `.env` |
 | **Development Tooling** | **Nodemon (`^3.1.14`)** | Auto-reloading local development server |
 | **Temporary Local Storage** | **In-Memory JavaScript Arrays** | Stores active `bookings` (`bookingService.js`) and `supportRequests` (`supportRoutes.js`) during runtime |
-| **Frontend** | *None in repository* | Customer interaction happens via Kipps.AI Voice Agent; management view via Kipps.AI CMS |
 
 ---
 
@@ -231,6 +241,23 @@ flowchart TD
 ```text
 AutoCare-AI/
 ├── README.md                          # Project documentation
+├── client/                            # React + Vite + Tailwind CSS dashboard
+│   ├── .env                           # Local frontend config (gitignored)
+│   ├── .env.example                   # Frontend environment variable template
+│   ├── index.html                     # HTML entry & dark theme shell
+│   ├── package.json                   # Frontend dependencies (React, Vite, Tailwind, Axios, Recharts)
+│   ├── tailwind.config.js             # Custom charcoal, electric blue & cyan palette
+│   └── src/
+│       ├── App.jsx                    # Router configuration & providers
+│       ├── main.jsx                   # React root entry
+│       ├── index.css                  # Tailwind directives & custom scrollbar/animations
+│       ├── components/
+│       │   ├── common/                # Loading, ErrorState, StatusBadge, ConfirmDialog, AuthGateModal
+│       │   └── layout/                # Collapsible Sidebar, Navbar, MainLayout
+│       ├── context/                   # AuthContext (HTTP-only cookie session), ToastContext
+│       ├── pages/                     # Dashboard, Bookings, Customers, Support, Contacts, VoiceAgent, SystemStatus
+│       ├── services/                  # Centralized Axios client (api.js) + domain service modules
+│       └── utils/                     # Date/Sunday helpers & phone/email/error validation
 └── server/                            # Node.js / Express backend service
     ├── .env                           # Local environment variables (gitignored)
     ├── .env.example                   # Sample environment variable template
@@ -238,20 +265,22 @@ AutoCare-AI/
     ├── package.json                   # Dependencies and npm scripts (start, dev)
     ├── package-lock.json              # Locked dependency tree
     └── src/
-        ├── server.js                  # Express app entry point, middleware & route mounting
+        ├── server.js                  # Express app entry point, CORS credentials & route mounting
         ├── config/
         │   └── kipps.js               # Preconfigured Axios instance for Kipps.AI API
         ├── middleware/
-        │   └── apiAuth.js             # Bearer token middleware (AUTOCARE_API_TOKEN)
+        │   └── apiAuth.js             # Bearer token OR HMAC HTTP-only session cookie middleware
         ├── routes/
+        │   ├── authRoutes.js          # /api/auth (login, session, logout via HTTP-only cookie)
         │   ├── bookingRoutes.js       # /api/bookings (slots, create booking, list bookings)
-        │   ├── contactRoutes.js       # /api/contacts (direct Kipps contact CRUD proxy)
-        │   ├── customerRoutes.js      # /api/customers (vehicle lookup, save, tag; apiAuth protected)
+        │   ├── contactRoutes.js       # /api/contacts (list, create, lookup, patch Kipps contacts)
+        │   ├── customerRoutes.js      # /api/customers (list, vehicle lookup, save, tag; apiAuth protected)
         │   ├── healthRoutes.js        # /api/health (Kipps & Workflow API auth checks)
         │   └── supportRoutes.js       # /api/support (human escalation tickets; apiAuth protected)
         └── services/
+            ├── authService.js         # HMAC-SHA256 session signing & timing-safe verification
             ├── bookingService.js      # Slot rules, booking validation, Kipps sync, follow-up webhook
-            └── contactService.js      # Kipps Contacts API calls (create, get by phone, patch)
+            └── contactService.js      # Kipps Contacts API calls (list, create, get by phone, patch)
 ```
 
 ---
@@ -260,26 +289,31 @@ AutoCare-AI/
 
 Base URL (local): `http://localhost:5000`
 
-> **Authentication Note:** Routes under `/api/customers` and `/api/support` require `Authorization: Bearer <AUTOCARE_API_TOKEN>`. Routes under `/api/bookings`, `/api/contacts`, and `/api/health` currently do not enforce `apiAuth` (the server authenticates its own outbound Kipps calls using `KIPPS_API_KEY` / `KIPPS_WORKFLOW_API_KEY`).
+> **Authentication Note:** Routes under `/api/customers`, `/api/support`, and `GET /api/contacts` require either `Authorization: Bearer <AUTOCARE_API_TOKEN>` (for Kipps.AI functions/Postman) or a valid `autocare_session` HTTP-only cookie obtained via `POST /api/auth/login` (used by the React dashboard).
 
 ### Endpoints Summary
 
 | Method | Endpoint | Auth | Purpose |
 | :--- | :--- | :--- | :--- |
 | `GET` | `/` | None | Basic API liveness check |
+| `POST` | `/api/auth/login` | None | Authenticate admin and set HTTP-only `autocare_session` cookie |
+| `GET` | `/api/auth/session` | Cookie | Verify active HTTP-only dashboard session |
+| `POST` | `/api/auth/logout` | Cookie | Clear HTTP-only dashboard session cookie |
 | `GET` | `/api/health/kipps` | None | Verify `KIPPS_API_KEY` against `${KIPPS_BASE_URL}/test/` |
 | `GET` | `/api/health/workflow` | None | Verify `KIPPS_WORKFLOW_API_KEY` against `https://backend.kipps.ai/test/` |
-| `GET` | `/api/customers/vehicle?phone_number=...` | Bearer | Lookup customer & vehicle details by phone number |
-| `POST` | `/api/customers` | Bearer | Register new customer and vehicle details in Kipps.AI |
-| `POST` | `/api/customers/tag` | Bearer | Append a tag (e.g., `"Service Booked"`) to a Kipps contact |
+| `GET` | `/api/customers` | Bearer / Cookie | List normalized customers and vehicle/appointment details from Kipps.AI |
+| `GET` | `/api/customers/vehicle?phone_number=...` | Bearer / Cookie | Lookup customer & vehicle details by phone number |
+| `POST` | `/api/customers` | Bearer / Cookie | Register new customer and vehicle details in Kipps.AI |
+| `POST` | `/api/customers/tag` | Bearer / Cookie | Append a tag (e.g., `"Service Booked"`) to a Kipps contact |
 | `GET` | `/api/bookings/slots?date=YYYY-MM-DD` | None | List available service slots for a given date |
 | `POST` | `/api/bookings` | None | Book a service slot, update Kipps CMS, and trigger follow-up |
 | `GET` | `/api/bookings` | None | List all in-memory bookings |
+| `GET` | `/api/contacts` | Bearer / Cookie | List raw contacts from Kipps.AI Contacts API |
 | `POST` | `/api/contacts` | None | Create a raw contact record in Kipps.AI |
 | `GET` | `/api/contacts/:phone` | None | Retrieve raw Kipps contact record by phone number |
 | `PATCH` | `/api/contacts/:id` | None | Update a Kipps contact by Kipps contact ID |
-| `POST` | `/api/support/escalate` | Bearer | Create a human-support escalation ticket |
-| `GET` | `/api/support` | Bearer | List all in-memory support escalation tickets |
+| `POST` | `/api/support/escalate` | Bearer / Cookie | Create a human-support escalation ticket |
+| `GET` | `/api/support` | Bearer / Cookie | List all in-memory support escalation tickets |
 
 <details>
 <summary><strong>Detailed Request & Response Examples</strong></summary>
@@ -461,39 +495,39 @@ The Kipps.AI Voice Agent interacts with our Express backend through connected to
 
 ```bash
 git clone https://github.com/justayushmani/AutoCare-AI.git
-cd AutoCare-AI/server
+cd AutoCare-AI
 ```
 
-### 2. Install Dependencies
+### 2. Backend Setup (`server/`)
 
 ```bash
+cd server
 npm install
+cp .env.example .env   # On Windows PowerShell: Copy-Item .env.example .env
 ```
 
-### 3. Configure Environment Variables
-
-Create a `.env` file inside `server/` (see [Environment Variables](#environment-variables) below):
+Fill in `KIPPS_API_KEY` and `AUTOCARE_API_TOKEN` in `server/.env` (ensure `PORT=5000` is a numeric port when running locally), then start the backend:
 
 ```bash
-cp .env.example .env
+npm run dev   # or: npm start
 ```
 
-*(On Windows PowerShell, use `Copy-Item .env.example .env`.)*
+The Express API server starts on `http://localhost:5000`.
 
-### 4. Start the Backend Server
+### 3. Frontend Setup (`client/`)
 
-- **Development mode (with auto-reload via `nodemon`):**
-  ```bash
-  npm run dev
-  ```
-- **Production mode:**
-  ```bash
-  npm start
-  ```
+Open a second terminal at the repository root:
 
-The server starts on `http://localhost:5000` (or the `PORT` defined in `.env`).
+```bash
+cd client
+npm install
+cp .env.example .env   # On Windows PowerShell: Copy-Item .env.example .env
+npm run dev
+```
 
-### 5. Verify & Test Endpoints in Postman (or cURL)
+The React dashboard starts on `http://localhost:5173`. Click **Admin Sign In** in the top navigation bar and enter your `ADMIN_PASSWORD` (if configured in `server/.env`) or your `AUTOCARE_API_TOKEN` to establish an HTTP-only session cookie.
+
+### 4. Verify & Test Endpoints in Postman (or cURL)
 
 1. **Check server health:**  
    `GET http://localhost:5000/` → Expect `{"success": true, "message": "AutoCare AI API is running"}`
@@ -512,19 +546,27 @@ The server starts on `http://localhost:5000` (or the `PORT` defined in `.env`).
 
 ## Environment Variables
 
-Create `server/.env` based on the template below. **Never commit real API keys or tokens.**
+Create `server/.env` and `client/.env` based on the templates below. **Never commit real API keys or tokens.**
+
+#### Backend (`server/.env`)
 
 ```env
 # Server Configuration
 PORT=5000
 NODE_ENV=development
+CLIENT_ORIGIN=http://localhost:5173
 
 # Kipps.AI Core API Configuration
 KIPPS_BASE_URL=https://backend.kipps.ai
 KIPPS_API_KEY=your_kipps_api_key_here
 
-# Internal API Authentication (required for /api/customers and /api/support)
+# Internal API Authentication (required for /api/customers, /api/support, and GET /api/contacts)
 AUTOCARE_API_TOKEN=your_secure_bearer_token_here
+
+# Optional: Dashboard Admin Session Overrides
+ADMIN_USERNAME=admin
+ADMIN_PASSWORD=
+SESSION_SECRET=
 
 # Optional: Kipps.AI Follow-up Workflow Integration
 KIPPS_FOLLOWUP_ENABLED=false
@@ -532,16 +574,29 @@ KIPPS_FOLLOWUP_WEBHOOK_URL=https://backend.kipps.ai/your-workflow-webhook-url
 KIPPS_WORKFLOW_API_KEY=your_kipps_workflow_api_key_here
 ```
 
-| Variable | Required | Description |
-| :--- | :--- | :--- |
-| `PORT` | No (default `5000`) | Port on which the Express server listens |
-| `NODE_ENV` | No | Runtime environment (`development` / `production`) |
-| `KIPPS_BASE_URL` | **Yes** | Base URL for Kipps.AI backend API (e.g., `https://backend.kipps.ai`) |
-| `KIPPS_API_KEY` | **Yes** | Kipps.AI API key sent as `Authorization: Api-Key <key>` |
-| `AUTOCARE_API_TOKEN` | **Yes** | Bearer token checked by `apiAuth` middleware on `/api/customers` and `/api/support` |
-| `KIPPS_FOLLOWUP_ENABLED` | No | Set to `"true"` to trigger the Kipps follow-up webhook on appointment booking |
-| `KIPPS_FOLLOWUP_WEBHOOK_URL` | Conditional | Webhook URL called when `KIPPS_FOLLOWUP_ENABLED=true` |
-| `KIPPS_WORKFLOW_API_KEY` | Conditional | API key used for `/api/health/workflow` and follow-up webhook calls |
+#### Frontend (`client/.env`)
+
+```env
+VITE_API_BASE_URL=http://localhost:5000
+# Optional: set only if you have a verified Kipps.AI public voice agent URL
+VITE_KIPPS_AGENT_URL=
+```
+
+| Variable | Scope | Required | Description |
+| :--- | :--- | :--- | :--- |
+| `PORT` | Server | No (default `5000`) | Numeric port on which the Express server listens |
+| `NODE_ENV` | Server | No | Runtime environment (`development` / `production`) |
+| `CLIENT_ORIGIN` | Server | No | Allowed CORS origin(s) for cookie-authenticated browser requests |
+| `KIPPS_BASE_URL` | Server | **Yes** | Base URL for Kipps.AI backend API (e.g., `https://backend.kipps.ai`) |
+| `KIPPS_API_KEY` | Server | **Yes** | Kipps.AI API key sent as `Authorization: Api-Key <key>` |
+| `AUTOCARE_API_TOKEN` | Server | **Yes** | Bearer token checked by `apiAuth` middleware |
+| `ADMIN_USERNAME` / `ADMIN_PASSWORD` | Server | No | Optional dashboard login credentials (defaults to `AUTOCARE_API_TOKEN` check if `ADMIN_PASSWORD` is empty) |
+| `SESSION_SECRET` | Server | No | Optional HMAC signing secret for `autocare_session` HTTP-only cookies |
+| `KIPPS_FOLLOWUP_ENABLED` | Server | No | Set to `"true"` to trigger the Kipps follow-up webhook on appointment booking |
+| `KIPPS_FOLLOWUP_WEBHOOK_URL` | Server | Conditional | Webhook URL called when `KIPPS_FOLLOWUP_ENABLED=true` |
+| `KIPPS_WORKFLOW_API_KEY` | Server | Conditional | API key used for `/api/health/workflow` and follow-up webhook calls |
+| `VITE_API_BASE_URL` | Client | **Yes** | Backend API base URL consumed by `client/src/services/api.js` |
+| `VITE_KIPPS_AGENT_URL` | Client | No | Optional verified Kipps.AI public voice agent URL for `/voice-agent` |
 
 ---
 
@@ -580,8 +635,7 @@ KIPPS_WORKFLOW_API_KEY=your_kipps_workflow_api_key_here
 The following enhancements are **planned** and not yet implemented in the current codebase:
 
 - **Persistent Database Storage:** Replace the temporary in-memory `bookings` and `supportRequests` arrays with PostgreSQL or MongoDB so appointments and tickets survive server restarts.
-- **Unified Authentication Across All Routes:** Apply `apiAuth` (or role-based authentication) to `/api/bookings` and `/api/contacts` in addition to `/api/customers` and `/api/support`.
-- **Service Advisor Dashboard (Frontend):** Build a dedicated React/Next.js admin portal to view daily service bays, manage bookings, and resolve escalated `TICKET-*` requests.
+- **Unified Authentication Across All Routes:** Apply `apiAuth` to `/api/bookings` and the remaining `/api/contacts` routes (`POST`, `GET /:phone`, `PATCH /:id`).
 - **Automated Test Suite:** Add unit and integration tests (e.g., Jest / Vitest + Supertest) for slot validation, Kipps API mocking, and escalation flows.
 - **Multi-Bay Capacity & Service Types:** Support concurrent service bays, service package duration estimates, and technician assignment.
 - **Cancellation & Rescheduling Endpoints:** Allow customers to reschedule or cancel existing appointments via voice.

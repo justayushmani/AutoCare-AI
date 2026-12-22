@@ -1,13 +1,52 @@
 
 import express from "express";
+import apiAuth from "../middleware/apiAuth.js";
 
 import {
     createContact,
     getContactByPhone,
+    listContacts,
     updateContact
 } from "../services/contactService.js";
 
 const router = express.Router();
+
+// List contacts from Kipps.AI (protected by apiAuth)
+router.get("/", apiAuth, async (req, res) => {
+    try {
+        const { page, search } = req.query;
+        const params = {};
+        if (page) params.page = page;
+        if (search) params.search = search;
+
+        const response = await listContacts(params);
+        const items = Array.isArray(response?.results)
+            ? response.results
+            : Array.isArray(response?.data)
+                ? response.data
+                : Array.isArray(response)
+                    ? response
+                    : [];
+
+        res.json({
+            success: true,
+            count: response?.count ?? items.length,
+            next: response?.next || null,
+            previous: response?.previous || null,
+            data: items
+        });
+    } catch (error) {
+        console.error(
+            "List contacts error:",
+            error.response?.data || error.message
+        );
+
+        res.status(error.response?.status || 500).json({
+            success: false,
+            message: "Unable to retrieve contacts"
+        });
+    }
+});
 
 // Create vehicle owner
 router.post("/", async (req, res) => {

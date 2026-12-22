@@ -23,6 +23,11 @@ const payload = {
     return response.data;
 };
 
+export const listContacts = async (params = {}) => {
+    const response = await kipps.get(CONTACTS, { params });
+    return response.data;
+};
+
 export const getContactByPhone = async (phone) => {
 
     const response = await kipps.get(
