@@ -648,8 +648,7 @@ The following enhancements are **planned** and not yet implemented in the curren
 
 | Name | Role | GitHub / Contact |
 | :--- | :--- | :--- |
-| **Ayush Mani** *(Update/Add teammates)* | Backend & Kipps.AI Integration | [@justayushmani](https://github.com/justayushmani) |
-| `[Teammate Name]` | `[Role]` | `[GitHub Link]` |
+| **Ayush Mani**  | Backend & Kipps.AI Integration | [@justayushmani](https://github.com/justayushmani) |
 
 ### Acknowledgements
 
