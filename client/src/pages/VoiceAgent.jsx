@@ -3,9 +3,7 @@ import {
   Bot,
   CalendarCheck,
   CarFront,
-  ExternalLink,
   Globe,
-  Headphones,
   Languages,
   LifeBuoy,
   RefreshCw,
@@ -14,10 +12,8 @@ import {
 } from "lucide-react";
 import * as systemService from "../services/systemService.js";
 import StatusBadge from "../components/common/StatusBadge.jsx";
+import KippsVoiceAgent from "../components/voice/KippsVoiceAgent.jsx";
 import { extractApiError } from "../utils/validation.js";
-
-const CONFIGURED_AGENT_URL = (import.meta.env.VITE_KIPPS_AGENT_URL || "").trim();
-const HAS_VALID_AGENT_URL = /^https?:\/\/.+/i.test(CONFIGURED_AGENT_URL);
 
 const AGENT_CAPABILITIES = [
   {
@@ -91,7 +87,7 @@ export function VoiceAgent() {
     <div className="space-y-6">
       {/* Hero Banner */}
       <div className="rounded-2xl border border-slate-800/90 bg-gradient-to-br from-[#0E1522] via-[#0D1017] to-[#0B141B] p-6">
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-start gap-4">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 to-cyan-400 text-white shadow-lg shadow-blue-600/25">
               <Bot className="h-6 w-6" />
@@ -114,60 +110,27 @@ export function VoiceAgent() {
                 />
               </div>
               <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-300">
-                Real-time customer voice conversations are hosted and executed by{" "}
-                <span className="font-semibold text-cyan-300">Kipps.AI</span>. The Kipps.AI Voice
-                Agent handles speech recognition, bilingual dialogue, and invokes our Express.js
-                backend functions over authenticated HTTPS endpoints.
+                Real-time customer voice conversations are powered directly by the embedded{" "}
+                <span className="font-semibold text-cyan-300">Kipps.AI Voice Agent</span>, handling
+                bilingual speech recognition and executing connected AutoCare AI backend tools.
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              onClick={verifyKippsStatus}
-              disabled={kippsStatus.loading}
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-[#090C11] px-3.5 py-2.5 text-xs font-medium text-slate-200 hover:border-slate-600"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${kippsStatus.loading ? "animate-spin" : ""}`} />
-              Verify Integration
-            </button>
-
-            {HAS_VALID_AGENT_URL && (
-              <a
-                href={CONFIGURED_AGENT_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-xs font-semibold text-white shadow-lg shadow-blue-600/20 hover:brightness-110"
-              >
-                <ExternalLink className="h-3.5 w-3.5" />
-                Open Kipps.AI Voice Agent
-              </a>
-            )}
-          </div>
+          <button
+            type="button"
+            onClick={verifyKippsStatus}
+            disabled={kippsStatus.loading}
+            className="inline-flex items-center gap-2 self-start rounded-xl border border-slate-700 bg-[#090C11] px-3.5 py-2.5 text-xs font-medium text-slate-200 hover:border-slate-600 lg:self-center"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${kippsStatus.loading ? "animate-spin" : ""}`} />
+            Verify Backend Link
+          </button>
         </div>
-
-        {/* Agent Interface Availability Notice */}
-        {!HAS_VALID_AGENT_URL && (
-          <div className="mt-5 rounded-xl border border-cyan-500/20 bg-cyan-500/5 p-4 text-xs text-slate-300">
-            <div className="flex items-start gap-2.5">
-              <Headphones className="mt-0.5 h-4 w-4 shrink-0 text-cyan-400" />
-              <div>
-                <p className="font-semibold text-cyan-200">
-                  Voice Interaction Hosted on Kipps.AI Platform
-                </p>
-                <p className="mt-1 leading-relaxed text-slate-400">
-                  No embeddable Kipps.AI voice widget script or public agent URL is configured in
-                  this repository. To launch an external Kipps.AI agent directly from this page, set{" "}
-                  <code className="text-slate-200">VITE_KIPPS_AGENT_URL</code> in{" "}
-                  <code className="text-slate-200">client/.env</code> to your verified Kipps.AI
-                  agent link.
-                </p>
-              </div>
-            </div>
-          </div>
-        )}
       </div>
+
+      {/* Live Embedded Kipps.AI Voice Agent */}
+      <KippsVoiceAgent />
 
       {/* Supported Languages & Integration Status */}
       <div className="grid gap-6 md:grid-cols-2">
@@ -177,7 +140,7 @@ export function VoiceAgent() {
             <h3 className="text-sm font-semibold text-slate-100">Supported Voice Languages</h3>
           </div>
           <p className="mt-1 text-xs text-slate-400">
-            Configured at the Kipps.AI Voice Agent speech &amp; conversational prompt layer
+            Language handling follows the configured Kipps.AI Voice Agent instructions
           </p>
 
           <div className="mt-4 grid grid-cols-2 gap-3">
@@ -206,7 +169,7 @@ export function VoiceAgent() {
           <div className="flex items-center gap-2.5">
             <Bot className="h-4 w-4 text-blue-400" />
             <h3 className="text-sm font-semibold text-slate-100">
-              Verifiable Kipps.AI Integration Status
+              Verifiable Kipps.AI Backend Integration
             </h3>
           </div>
           <p className="mt-1 text-xs text-slate-400">
