@@ -84,23 +84,21 @@ AutoCare AI combines a **Kipps.AI Voice Agent** (supporting English and Hindi co
 
 ## 3. Screenshots and Demo
 
-> **Placeholder Notice:** Screenshot files have not been added yet. Capture screenshots from your running app and place them under `docs/images/` using the exact filenames below.
-
 ### Demo Video
 
 - **Public Demo Video:** `[Add Public YouTube / Loom Demo Video URL Here]`
 
 ### Application Screenshots
 
-| View | Screenshot Placeholder |
+| View | Screenshot |
 | :--- | :--- |
-| **Dashboard Overview (`/`)** | ![Dashboard Overview](docs/images/dashboard.png) |
-| **Voice Agent Interface (`/voice-agent`)** | ![Voice Agent Interface](docs/images/voice-agent.png) |
-| **Service Booking Page (`/bookings`)** | ![Service Booking Page](docs/images/service-booking.png) |
-| **Customer Management (`/customers`)** | ![Customer Management](docs/images/customer-management.png) |
-| **Support Management (`/support`)** | ![Support Management](docs/images/support-management.png) |
-| **System Status (`/system-status`)** | ![System Status](docs/images/system-status.png) |
-| **Kipps.AI Follow-up Workflow** | ![Kipps.AI Workflow](docs/images/kipps-workflow.png) |
+| **Dashboard Overview (`/`)** | ![Dashboard Overview](docs/images/dashboard.jpg) |
+| **Voice Agent Interface (`/voice-agent`)** | ![Voice Agent Interface](docs/images/voice%20agent.jpg) |
+| **Service Booking Page (`/bookings`)** | ![Service Booking Page](docs/images/serivebooking%27.jpg) |
+| **Customer Management (`/customers`)** | ![Customer Management](docs/images/customer%20managemnt.jpg) |
+| **Support Management (`/support`)** | ![Support Management](docs/images/support%20system.jpg) |
+| **System Status (`/system-status`)** | ![System Status](docs/images/system-status.jpg) |
+| **Kipps.AI Follow-up Workflow** | ![Kipps.AI Workflow](docs/images/work%20flow.jpg) |
 
 ---
 
@@ -206,7 +204,7 @@ When `KIPPS_FOLLOWUP_ENABLED` is set to `"true"` in `server/.env`, [bookingServi
   }
   ```
 - **Follow-up Date Calculation:** Computed server-side as 1 calendar day prior to `appointment_date` (clamped to today if the computed reminder date is earlier than today).
-- **Workflow Screenshot Placeholder:** See [docs/images/kipps-workflow.png](docs/images/kipps-workflow.png).
+- **Workflow Screenshot:** See [docs/images/work%20flow.jpg](docs/images/work%20flow.jpg).
 
 ---
 

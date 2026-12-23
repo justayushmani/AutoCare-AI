@@ -1,11 +1,11 @@
 # AutoCare AI Screenshots & Workflow Evidence
 
-Add your actual screenshots to this directory using the filenames below so they render automatically in the root `README.md`:
+Images stored in this directory and referenced in `README.md`:
 
-- `dashboard.png` — Dashboard overview (`/`).
-- `voice-agent.png` — Embedded Kipps.AI Voice Agent interface (`/voice-agent`).
-- `service-booking.png` — Service Booking flow (`/bookings`).
-- `customer-management.png` — Customer & Vehicle Management page (`/customers`).
-- `support-management.png` — Support Center & Escalation Tickets (`/support`).
-- `system-status.png` — System Status & Kipps.AI Connectivity page (`/system-status`).
-- `kipps-workflow.png` — AutoCare AI - Service Follow-up workflow in Kipps.AI.
+- `dashboard.jpg` — Dashboard overview (`/`).
+- `voice agent.jpg` — Embedded Kipps.AI Voice Agent interface (`/voice-agent`).
+- `serivebooking'.jpg` — Service Booking flow (`/bookings`).
+- `customer managemnt.jpg` — Customer & Vehicle Management page (`/customers`).
+- `support system.jpg` — Support Center & Escalation Tickets (`/support`).
+- `system-status.jpg` — System Status & Kipps.AI Connectivity page (`/system-status`).
+- `work flow.jpg` — AutoCare AI - Service Follow-up workflow in Kipps.AI.
