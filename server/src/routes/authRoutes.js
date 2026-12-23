@@ -63,10 +63,10 @@ router.get("/session", (req, res) => {
   const session = verifySessionToken(cookies[SESSION_COOKIE_NAME]);
 
   if (!session) {
-    return res.status(401).json({
-      success: false,
+    return res.status(200).json({
+      success: true,
       authenticated: false,
-      message: "Not authenticated"
+      user: null
     });
   }
 

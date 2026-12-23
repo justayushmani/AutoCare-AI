@@ -51,10 +51,22 @@ export function AuthProvider({ children }) {
   const login = useCallback(async ({ username, password }) => {
     try {
       const res = await authService.login({ username, password });
-      setUser(res.user);
+      // Confirm the browser stored and sends back the HTTP-only session cookie
+      const sessionCheck = await authService.getSession();
+      if (!sessionCheck?.authenticated) {
+        setUser(null);
+        setAuthenticated(false);
+        return {
+          success: false,
+          message:
+            "Sign-in succeeded, but your browser blocked the session cookie. Please allow cookies for this site or ensure the Netlify /api proxy is deployed."
+        };
+      }
+
+      setUser(sessionCheck.user || res.user);
       setAuthenticated(true);
       setAuthModalOpen(false);
-      return { success: true, user: res.user };
+      return { success: true, user: sessionCheck.user || res.user };
     } catch (error) {
       return {
         success: false,

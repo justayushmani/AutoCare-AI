@@ -3,6 +3,13 @@
   command = "npm run build"
   publish = "dist"
 
+# Proxy /api/* through Netlify so HTTP-only session cookies stay strictly first-party
+[[redirects]]
+  from = "/api/*"
+  to = "https://autocare-ai-1.onrender.com/api/:splat"
+  status = 200
+  force = true
+
 # Preserve React Router client-side routing without overriding existing static assets
 [[redirects]]
   from = "/*"
