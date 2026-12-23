@@ -3,6 +3,7 @@ import {
   SESSION_COOKIE_NAME,
   createSessionToken,
   getSessionCookieOptions,
+  isAdminAuthConfigured,
   parseCookies,
   verifyAdminCredentials,
   verifySessionToken
@@ -14,26 +15,32 @@ const router = express.Router();
 router.post("/login", (req, res) => {
   const { username, password } = req.body || {};
 
-  if (!password || typeof password !== "string") {
-    return res.status(400).json({
-      success: false,
-      message: "Access credential is required"
-    });
-  }
-
-  if (!process.env.ADMIN_PASSWORD && !process.env.AUTOCARE_API_TOKEN) {
+  if (!isAdminAuthConfigured()) {
     return res.status(500).json({
       success: false,
-      message: "Server authentication is not configured"
+      message: "Admin authentication is not configured on the server"
     });
   }
 
-  const normalizedUser = (username && String(username).trim()) || process.env.ADMIN_USERNAME || "admin";
+  if (
+    !username ||
+    !password ||
+    typeof username !== "string" ||
+    typeof password !== "string" ||
+    !username.trim()
+  ) {
+    return res.status(400).json({
+      success: false,
+      message: "Username and password are required"
+    });
+  }
+
+  const normalizedUser = username.trim();
 
   if (!verifyAdminCredentials(normalizedUser, password)) {
     return res.status(401).json({
       success: false,
-      message: "Invalid credentials"
+      message: "Invalid username or password"
     });
   }
 

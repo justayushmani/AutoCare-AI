@@ -14,7 +14,7 @@ import { useAuth } from "../../context/AuthContext.jsx";
 import { useToast } from "../../context/ToastContext.jsx";
 
 export function Navbar({ pageMeta, onOpenMobileMenu, notifications = [] }) {
-  const { user, authenticated, setAuthModalOpen, logout } = useAuth();
+  const { user, authenticated, checkingSession, setAuthModalOpen, logout } = useAuth();
   const toast = useToast();
   const [notifOpen, setNotifOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -122,14 +122,19 @@ export function Navbar({ pageMeta, onOpenMobileMenu, notifications = [] }) {
 
         {/* Profile / Session Dropdown */}
         <div className="relative" ref={profileRef}>
-          {authenticated ? (
+          {checkingSession ? (
+            <div className="flex items-center gap-2 rounded-xl border border-slate-800 bg-[#0E131D] px-3 py-2 text-xs text-slate-400">
+              <span className="h-3 w-3 animate-spin rounded-full border-2 border-cyan-400 border-t-transparent" />
+              <span className="hidden sm:inline">Session...</span>
+            </div>
+          ) : authenticated ? (
             <button
               type="button"
               onClick={() => setProfileOpen((prev) => !prev)}
               className="flex items-center gap-2 rounded-xl border border-emerald-500/25 bg-[#0E161A] px-3 py-2 text-xs font-medium text-slate-200 transition hover:border-emerald-500/40"
             >
               <ShieldCheck className="h-4 w-4 text-emerald-400" />
-              <span className="hidden sm:inline">{user?.username || "admin"}</span>
+              <span className="hidden sm:inline">{user?.username || "Admin"}</span>
             </button>
           ) : (
             <button

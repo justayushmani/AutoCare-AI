@@ -76,7 +76,7 @@ AutoCare AI combines a **Kipps.AI Voice Agent** (supporting English and Hindi co
 ### Optional / Configurable Features
 
 - **Appointment Follow-up Workflow (`KIPPS_FOLLOWUP_ENABLED=true`):** When enabled in `server/.env` with `KIPPS_FOLLOWUP_WEBHOOK_URL` and `KIPPS_WORKFLOW_API_KEY`, booking an appointment automatically calculates `follow_up_date` (1 day before the appointment, clamped to today) and triggers the **AutoCare AI - Service Follow-up** webhook in Kipps.AI.
-- **Custom Dashboard Admin Overrides (`ADMIN_USERNAME`, `ADMIN_PASSWORD`, `SESSION_SECRET`):** Optional server environment overrides for the HTTP-only cookie login flow; when `ADMIN_PASSWORD` is omitted, login validates against `AUTOCARE_API_TOKEN` server-side.
+- **Custom Dashboard Signing Secret (`SESSION_SECRET`):** Optional dedicated HMAC-SHA256 key for signing `autocare_session` cookies (otherwise derived from `AUTOCARE_API_TOKEN` or `ADMIN_PASSWORD` via HMAC).
 
 > **Planned Features:** Persistent database storage, automated test suites, and booking reschedule/cancellation flows are **not** yet implemented and are listed in [Future Improvements](#14-future-improvements).
 
@@ -405,7 +405,27 @@ The frontend starts on `http://localhost:5173`.
 
 1. Open `http://localhost:5173` in Chrome/Edge.
 2. Check **System Status** (`/system-status`) to verify backend and Kipps.AI connectivity.
-3. Click **Admin Sign In** in the top bar and authenticate using `ADMIN_PASSWORD` (if set in `server/.env`) or `AUTOCARE_API_TOKEN` to unlock protected Customer, Contact, and Support routes.
+3. Click **Admin Sign In** in the top bar and enter your configured `ADMIN_USERNAME` and `ADMIN_PASSWORD` (from `server/.env`) to establish an HTTP-only session cookie and unlock protected Customer, Contact, and Support routes.
+
+### 7. Deploying to Render (Backend) & Netlify (Frontend)
+
+#### Backend on Render (`server/`)
+1. Create a Render **Web Service** pointing to the `server` root directory with Build Command `npm install` and Start Command `npm start`.
+2. In **Render Dashboard → Environment → Environment Variables**, configure:
+   - `NODE_ENV` = `production`
+   - `CLIENT_ORIGIN` = `https://auto-care-io.netlify.app,http://localhost:5173`
+   - `KIPPS_BASE_URL` = `https://backend.kipps.ai`
+   - `KIPPS_API_KEY` = *(your Kipps.AI API key)*
+   - `AUTOCARE_API_TOKEN` = *(your bearer token for Kipps.AI tool calls)*
+   - `ADMIN_USERNAME` = *(your chosen admin username)*
+   - `ADMIN_PASSWORD` = *(your strong admin password)*
+   - `SESSION_SECRET` = *(recommended random 32+ char secret for HMAC cookie signing)*
+   - Optional follow-up workflow vars: `KIPPS_FOLLOWUP_ENABLED`, `KIPPS_FOLLOWUP_WEBHOOK_URL`, `KIPPS_WORKFLOW_API_KEY`
+3. Render automatically injects `PORT` and terminates HTTPS (`x-forwarded-proto: https`), so `authService.js` issues cross-site cookies with `HttpOnly; SameSite=None; Secure`.
+
+#### Frontend on Netlify (`client/`)
+1. Connect the repository to Netlify (root `netlify.toml` sets `base = "client"`, `command = "npm run build"`, and `publish = "dist"`).
+2. In **Netlify → Site configuration → Environment variables**, set `VITE_API_BASE_URL` = `https://autocare-ai-1.onrender.com` (no trailing slash).
 
 ---
 
@@ -417,15 +437,15 @@ Template file: [server/.env.example](server/.env.example)
 
 | Variable | Required | Where Used | Purpose |
 | :--- | :--- | :--- | :--- |
-| `PORT` | No (default `5000`) | `server/src/server.js` | Numeric port the Express server listens on |
-| `NODE_ENV` | No | `authService.js`, `authRoutes.js` | Controls `Secure` and `SameSite` cookie attributes (`production` uses `SameSite=None; Secure`) |
-| `CLIENT_ORIGIN` | No | `server/src/server.js` | Comma-separated allowed frontend origins (defaults to `http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173`) |
+| `PORT` | No (default `5000`) | `server/src/server.js` | Numeric port the Express server listens on (provided automatically by Render) |
+| `NODE_ENV` | No (`production` on Render) | `authService.js` | Controls `Secure` and `SameSite` cookie attributes (`production` uses `SameSite=None; Secure`) |
+| `CLIENT_ORIGIN` | No | `server/src/server.js` | Comma-separated allowed frontend origins merged with defaults (`https://auto-care-io.netlify.app`, `http://localhost:5173`) |
 | `KIPPS_BASE_URL` | **Yes** | `kipps.js`, `healthRoutes.js` | Base URL for Kipps.AI API (e.g., `https://backend.kipps.ai`) |
 | `KIPPS_API_KEY` | **Yes** | `kipps.js`, `healthRoutes.js` | Kipps.AI API key sent as `Authorization: Api-Key <key>` |
-| `AUTOCARE_API_TOKEN` | **Yes** | `apiAuth.js`, `authService.js` | Bearer token for protected endpoints and fallback login/session key |
-| `ADMIN_USERNAME` | No | `authService.js`, `authRoutes.js` | Admin username for dashboard login (defaults to `admin`) |
-| `ADMIN_PASSWORD` | No | `authService.js`, `authRoutes.js` | Optional dedicated dashboard password (if unset, login checks `AUTOCARE_API_TOKEN`) |
-| `SESSION_SECRET` | No | `authService.js` | Optional HMAC signing secret for `autocare_session` cookies |
+| `AUTOCARE_API_TOKEN` | **Yes** | `apiAuth.js`, `authService.js` | Bearer token checked by `apiAuth` for Kipps.AI tool requests |
+| `ADMIN_USERNAME` | **Yes** (for Admin Login) | `authService.js`, `authRoutes.js` | Admin username validated by `POST /api/auth/login` |
+| `ADMIN_PASSWORD` | **Yes** (for Admin Login) | `authService.js`, `authRoutes.js` | Admin password validated by `POST /api/auth/login` using timing-safe comparison |
+| `SESSION_SECRET` | Recommended | `authService.js` | Dedicated HMAC-SHA256 signing secret for `autocare_session` HTTP-only cookies |
 | `KIPPS_FOLLOWUP_ENABLED` | No | `bookingService.js` | Set to `"true"` to trigger the Kipps follow-up webhook after booking |
 | `KIPPS_FOLLOWUP_WEBHOOK_URL` | Conditional | `bookingService.js` | Webhook endpoint called when `KIPPS_FOLLOWUP_ENABLED=true` |
 | `KIPPS_WORKFLOW_API_KEY` | Conditional | `bookingService.js`, `healthRoutes.js` | API key for `/api/health/workflow` and follow-up webhook calls |
@@ -452,7 +472,7 @@ Base URL (local): `http://localhost:5000`
 | `GET` | `/` | None | API liveness check | — | `{ success, message }` |
 | `GET` | `/api/health/kipps` | None | Verify `KIPPS_API_KEY` against `${KIPPS_BASE_URL}/test/` | — | `{ success, message, data }` (or `status` on failure) |
 | `GET` | `/api/health/workflow` | None | Verify `KIPPS_WORKFLOW_API_KEY` against `https://backend.kipps.ai/test/` | — | `{ success, message, data }` (or `status` on failure) |
-| `POST` | `/api/auth/login` | None | Validate admin credential and set `HttpOnly` cookie | `{ username?, password }` | Sets `autocare_session` cookie; returns `{ success, user: { username, role } }` |
+| `POST` | `/api/auth/login` | None | Validate `ADMIN_USERNAME`/`ADMIN_PASSWORD` and set `HttpOnly` cookie | `{ username, password }` | Sets `autocare_session` cookie; returns `{ success, user: { username, role } }` |
 | `GET` | `/api/auth/session` | Cookie | Verify active `autocare_session` cookie | — | `{ success, authenticated, user }` (`401` if invalid) |
 | `POST` | `/api/auth/logout` | Cookie | Clear `autocare_session` cookie | — | `{ success, message }` |
 
@@ -478,9 +498,9 @@ Base URL (local): `http://localhost:5000`
 | Method | Endpoint | Auth | Purpose | Request Params / Body | Key Response Fields |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `GET` | `/api/contacts` | Bearer or Cookie | List raw contacts from Kipps.AI | Query: `page?`, `search?` | `{ success, count, next, previous, data }` |
-| `POST` | `/api/contacts` | None | Create raw Kipps contact | Body: `{ phone_number, first_name?, last_name?, email?, source?, tags?, custom_fields? }` | `201`: `{ success, message, data }` |
-| `GET` | `/api/contacts/:phone` | None | Retrieve raw Kipps contact by phone | Param: `phone` | `{ success, data }` |
-| `PATCH` | `/api/contacts/:id` | None | Update Kipps contact by ID | Param: `id`; Body: allowed fields (`first_name`, `last_name`, `phone_number`, `email`, `source`, `custom_fields`, `assignee`, `tags`) | `{ success, message, data }` |
+| `POST` | `/api/contacts` | Bearer or Cookie | Create raw Kipps contact | Body: `{ phone_number, first_name?, last_name?, email?, source?, tags?, custom_fields? }` | `201`: `{ success, message, data }` |
+| `GET` | `/api/contacts/:phone` | Bearer or Cookie | Retrieve raw Kipps contact by phone | Param: `phone` | `{ success, data }` |
+| `PATCH` | `/api/contacts/:id` | Bearer or Cookie | Update Kipps contact by ID | Param: `id`; Body: allowed fields (`first_name`, `last_name`, `phone_number`, `email`, `source`, `custom_fields`, `assignee`, `tags`) | `{ success, message, data }` |
 | `POST` | `/api/support/escalate` | Bearer or Cookie | Create support escalation ticket | Body: `{ phone_number, reason, conversation_summary, priority ("low"\|"medium"\|"high"), customer_name? }` | `201`: `{ success, message, ticket_id, status: "Pending" }` |
 | `GET` | `/api/support` | Bearer or Cookie | List all in-memory support tickets | — | `{ success, total, requests }` |
 
@@ -528,13 +548,13 @@ Base URL (local): `http://localhost:5000`
 
 ## 12. Security
 
-- **API Authentication (`apiAuth`):** `/api/customers/*`, `/api/support/*`, and `GET /api/contacts` require either `Authorization: Bearer <AUTOCARE_API_TOKEN>` (for Kipps.AI connected tools) or an HMAC-SHA256 signed `HttpOnly` session cookie (`autocare_session`) verified with `crypto.timingSafeEqual`.
-- **Credential Isolation:** `KIPPS_API_KEY`, `KIPPS_WORKFLOW_API_KEY`, `AUTOCARE_API_TOKEN`, `ADMIN_PASSWORD`, and `SESSION_SECRET` reside strictly on the server in `server/.env`. No privileged tokens are bundled in `client/` or stored in `localStorage`/`sessionStorage`.
+- **API Authentication (`apiAuth`):** `/api/customers/*`, `/api/contacts/*`, and `/api/support/*` require either `Authorization: Bearer <AUTOCARE_API_TOKEN>` (for Kipps.AI connected tools) or an HMAC-SHA256 signed `HttpOnly` session cookie (`autocare_session`) issued by `POST /api/auth/login` against `ADMIN_USERNAME` and `ADMIN_PASSWORD` using `crypto.timingSafeEqual`.
+- **Credential Isolation:** `KIPPS_API_KEY`, `KIPPS_WORKFLOW_API_KEY`, `AUTOCARE_API_TOKEN`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`, and `SESSION_SECRET` reside strictly on the server in `server/.env` (or Render Environment Variables). No privileged tokens are bundled in `client/` or stored in `localStorage`/`sessionStorage`.
 - **HTTP Security Headers & Body Limits:** Express uses `helmet()` and `express.json({ limit: "1mb" })`.
-- **CORS Allowlist & Preflight Handling:** `server/src/server.js` enforces an explicit origin allowlist (`CLIENT_ORIGIN` + localhost Vite origins), `credentials: true`, explicit allowed methods/headers, and `OPTIONS` preflight handling (`app.options("/{*splat}", cors(corsOptions))`), while frontend Axios keeps `withCredentials: false` globally and enables credentials only on auth-protected calls.
+- **CORS Allowlist & Preflight Handling:** `server/src/server.js` enforces an explicit origin allowlist (`https://auto-care-io.netlify.app`, `http://localhost:5173`, plus `CLIENT_ORIGIN`), `credentials: true`, explicit allowed methods/headers, and `OPTIONS` preflight handling (`app.options("/{*splat}", cors(corsOptions))`), while frontend Axios (`client/src/services/api.js`) uses `withCredentials: true` to persist and send HTTP-only session cookies across reloads.
 - **Input Validation:** Backend routes validate required fields, date formats (`YYYY-MM-DD`), non-past/non-Sunday booking rules, slot availability, duplicate customer phone checks, and escalation priorities (`low`, `medium`, `high`). Frontend forms validate phone formats, emails, odometer values, and required fields prior to submission.
 
-> **Current Scope Note:** Booking routes (`/api/bookings/*`) and legacy contact CRUD routes (`POST /api/contacts`, `GET /api/contacts/:phone`, `PATCH /api/contacts/:id`) do not currently enforce `apiAuth`.
+> **Current Scope Note:** Booking routes (`/api/bookings/*`) and health routes (`/api/health/*`, `/`) remain open so the public booking flow and System Status checks work prior to admin sign-in.
 
 ---
 

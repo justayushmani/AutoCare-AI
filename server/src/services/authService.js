@@ -13,6 +13,12 @@ const getSessionSecret = () => {
       .update("autocare-ai-session-signing-key")
       .digest("hex");
   }
+  if (process.env.ADMIN_PASSWORD) {
+    return crypto
+      .createHmac("sha256", `${process.env.ADMIN_USERNAME || ""}:${process.env.ADMIN_PASSWORD}`)
+      .update("autocare-ai-session-signing-key")
+      .digest("hex");
+  }
   return null;
 };
 
@@ -24,24 +30,21 @@ const safeEqual = (a, b) => {
   return crypto.timingSafeEqual(bufA, bufB);
 };
 
+export const isAdminAuthConfigured = () =>
+  Boolean(process.env.ADMIN_USERNAME && process.env.ADMIN_PASSWORD);
+
 export const verifyAdminCredentials = (username, password) => {
+  const configuredUsername = process.env.ADMIN_USERNAME;
   const configuredPassword = process.env.ADMIN_PASSWORD;
-  const configuredUsername = process.env.ADMIN_USERNAME || "admin";
-  const apiToken = process.env.AUTOCARE_API_TOKEN;
 
-  if (configuredPassword) {
-    return (
-      safeEqual(String(username || "").trim(), configuredUsername) &&
-      safeEqual(String(password || ""), configuredPassword)
-    );
+  if (!configuredUsername || !configuredPassword) {
+    return false;
   }
 
-  if (apiToken) {
-    // When ADMIN_PASSWORD is not set, require the server AUTOCARE_API_TOKEN as the passcode
-    return safeEqual(String(password || ""), apiToken);
-  }
-
-  return false;
+  return (
+    safeEqual(String(username || "").trim(), configuredUsername) &&
+    safeEqual(String(password || ""), configuredPassword)
+  );
 };
 
 export const createSessionToken = (username) => {

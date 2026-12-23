@@ -11,8 +11,11 @@ import {
 
 const router = express.Router();
 
-// List contacts from Kipps.AI (protected by apiAuth)
-router.get("/", apiAuth, async (req, res) => {
+// Protect all customer contact-management routes (accepts HTTP-only session cookie or Bearer token)
+router.use(apiAuth);
+
+// List contacts from Kipps.AI
+router.get("/", async (req, res) => {
     try {
         const { page, search } = req.query;
         const params = {};

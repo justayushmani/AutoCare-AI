@@ -6,7 +6,7 @@ import { useToast } from "../../context/ToastContext.jsx";
 export function AuthGateModal() {
   const { authModalOpen, setAuthModalOpen, login, authSupported } = useAuth();
   const toast = useToast();
-  const [username, setUsername] = useState("admin");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -21,17 +21,18 @@ export function AuthGateModal() {
       );
       return;
     }
-    if (!password.trim()) {
-      setError("Please enter your server access credential.");
+    if (!username.trim() || !password) {
+      setError("Please enter both username and password.");
       return;
     }
 
     setSubmitting(true);
     setError("");
-    const result = await login({ username: username.trim() || "admin", password });
+    const result = await login({ username: username.trim(), password });
     setSubmitting(false);
 
     if (result.success) {
+      setUsername("");
       setPassword("");
       toast.success("Secure HTTP-only admin session established.");
     } else {
@@ -81,35 +82,40 @@ export function AuthGateModal() {
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-300">Username</label>
+            <label className="mb-1.5 block text-xs font-medium text-slate-300">
+              Admin Username
+            </label>
             <input
               type="text"
+              required
+              autoComplete="username"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              placeholder="admin"
+              placeholder="Enter admin username"
+              autoFocus
               className="w-full rounded-xl border border-slate-700/80 bg-[#07090D] px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
             />
           </div>
 
           <div>
             <label className="mb-1.5 block text-xs font-medium text-slate-300">
-              Admin Password / Server Access Token
+              Admin Password
             </label>
             <div className="relative">
               <Lock className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-slate-500" />
               <input
                 type="password"
+                required
+                autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter ADMIN_PASSWORD or AUTOCARE_API_TOKEN"
-                autoFocus
+                placeholder="Enter admin password"
                 className="w-full rounded-xl border border-slate-700/80 bg-[#07090D] py-2.5 pl-10 pr-3.5 text-sm text-slate-100 placeholder-slate-500 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
               />
             </div>
             <p className="mt-1.5 text-[11px] text-slate-500">
-              Uses <code className="text-slate-400">ADMIN_PASSWORD</code> if configured in{" "}
-              <code className="text-slate-400">server/.env</code>, otherwise validates against{" "}
-              <code className="text-slate-400">AUTOCARE_API_TOKEN</code>.
+              Validated server-side against <code className="text-slate-400">ADMIN_USERNAME</code>{" "}
+              and <code className="text-slate-400">ADMIN_PASSWORD</code> environment variables.
             </p>
           </div>
 
