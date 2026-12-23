@@ -86,7 +86,7 @@ AutoCare AI combines a **Kipps.AI Voice Agent** (supporting English and Hindi co
 
 ### Demo Video
 
-- **Public Demo Video:** `[Add Public YouTube / Loom Demo Video URL Here]`
+- **Public Demo Video:** (https://youtu.be/9UB1p50v7J0)
 
 ### Application Screenshots
 
