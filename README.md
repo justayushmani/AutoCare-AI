@@ -4,6 +4,7 @@
 
 [![Hackathon](https://img.shields.io/badge/Hackathon-Kipps.AI%20Agentic%20AI%20Season%202-blueviolet)](#)
 [![Track](https://img.shields.io/badge/Track-Customer%20Support-ff69b4)](#)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Netlify-00C7B7?logo=netlify&logoColor=white)](https://auto-care-io.netlify.app/)
 [![React](https://img.shields.io/badge/React-18%20%2B%20Vite-61DAFB?logo=react&logoColor=black)](https://react.dev/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-3.x-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![Node.js](https://img.shields.io/badge/Node.js-ESM-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
@@ -12,9 +13,17 @@
 
 **Category:** AI-Powered Automotive Customer Support  
 **Hackathon:** Kipps.AI Agentic AI Hackathon Season 2 (Customer Support Track)  
+**Live App:** [https://auto-care-io.netlify.app/](https://auto-care-io.netlify.app/)  
 **Repository:** [https://github.com/justayushmani/AutoCare-AI](https://github.com/justayushmani/AutoCare-AI)
 
 AutoCare AI helps automobile service centres automate voice customer support, vehicle and owner lookup, service appointment scheduling, CRM tagging, follow-up reminders, and human support escalation through an integrated **Kipps.AI Voice Agent**, **Express.js REST backend**, and **React operations dashboard**.
+
+> ### Quick Judge Access (Live Deployment)
+> - **Deployed Dashboard:** [https://auto-care-io.netlify.app/](https://auto-care-io.netlify.app/)
+> - **Admin Sign-In Credentials** *(click **Admin Sign In** in the top-right bar to unlock Customers, Contacts, and Support Center)*:
+>   - **Username:** `ayush1234` (`ADMIN_USERNAME`)
+>   - **Password:** `verytough` (`ADMIN_PASSWORD`)
+> - **What to Try:** Check **System Status** (`/system-status`) for live Kipps.AI connectivity, test **Service Booking** (`/bookings`) with phone lookup & slot validation, and launch a real voice session on **AI Voice Agent** (`/voice-agent`). *(Note: Render free-tier backend may take ~30s on the first cold-start request.)*
 
 ---
 
@@ -84,8 +93,9 @@ AutoCare AI combines a **Kipps.AI Voice Agent** (supporting English and Hindi co
 
 ## 3. Screenshots and Demo
 
-### Demo Video
+### Live App & Demo Video
 
+- **Live Deployed App:** [https://auto-care-io.netlify.app/](https://auto-care-io.netlify.app/) (Demo Admin Login: `ayush1234` / `verytough`)
 - **Public Demo Video:** `[Add Public YouTube / Loom Demo Video URL Here]`
 
 ### Application Screenshots
